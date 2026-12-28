@@ -4,93 +4,60 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Niribili</title>
-
+<title>Niribili ❤️</title>
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: Arial, sans-serif;
-  color: white;
-  background: linear-gradient(145deg,#171b3d,#533b82,#bd6295);
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:linear-gradient(140deg,#54236f,#df4b9d);
+ color:white;min-height:100vh;padding:20px;
 }
-
-.container {
-  width: 90%;
-  max-width: 390px;
-  padding: 35px 24px;
-  text-align: center;
-  border-radius: 25px;
-  background: #ffffff20;
-  border: 1px solid #ffffff40;
+.card{
+ max-width:500px;margin:30px auto;padding:25px;
+ border:1px solid #ffffff80;border-radius:25px;
+ background:#ffffff15;text-align:center;
 }
-
-.logo { font-size: 55px; }
-h1 { font-size: 35px; margin: 12px; }
-p { color: #eee0ff; margin-bottom: 30px; }
-
-input {
-  width: 100%;
-  padding: 17px;
-  margin: 10px 0;
-  border: 0;
-  border-radius: 12px;
-  font-size: 16px;
-  outline: none;
+h1{font-size:32px}
+input,button{
+ width:100%;padding:16px;margin:9px 0;
+ border:0;border-radius:14px;font-size:17px;
 }
-
-button {
-  width: 100%;
-  padding: 17px;
-  margin-top: 14px;
-  border: 0;
-  border-radius: 12px;
-  background: #ff80b5;
-  color: #28132e;
-  font-size: 17px;
-  font-weight: bold;
+button{background:#ff58ad;color:#30102e}
+#chat{display:none}
+#messages{
+ height:55vh;overflow-y:auto;
+ background:#ffffff20;border-radius:15px;
+ padding:12px;text-align:left;
 }
-
-.note { font-size: 12px; margin-top: 25px; }
-#status { font-size: 14px; overflow-wrap: anywhere; }
+.msg{
+ background:white;color:#333;padding:10px;
+ border-radius:12px;margin:8px 0;
+ overflow-wrap:anywhere;
+}
+.mine{background:#ffd2eb;text-align:right}
+small{display:block;font-size:11px;margin-top:5px}
 </style>
 </head>
-
 <body>
-<div class="container">
 
-<div class="logo">♡</div>
-<h1>Niribili</h1>
-<p>Your Private Chat</p>
+<div class="card" id="login">
+<h1>Niribili ❤️</h1>
+<p>Welcome to your private chat</p>
+<input id="email" type="email" placeholder="Your Gmail address">
+<input id="password" type="password" placeholder="Password">
+<button id="register">Create Account</button>
+<button id="signin">Login</button>
+<p id="status"></p>
+</div>
 
-<input
-  type="email"
-  id="email"
-  placeholder="আপনার Gmail লিখুন"
-  autocomplete="email"
->
-
-<input
-  type="password"
-  id="password"
-  placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
-  autocomplete="current-password"
->
-
-<button onclick="register()">Create Account</button>
-<button onclick="login()">Login</button>
-<button onclick="logout()" id="logoutBtn" style="display:none">
-  Logout
-</button>
-
-<div id="status"></div>
-
-<div class="note">A Private Chat App ❤️</div>
+<div class="card" id="chat">
+<h1>Niribili ❤️</h1>
+<p id="welcome"></p>
+<div id="messages"></div>
+<input id="message" placeholder="Write a message...">
+<button id="send">Send ❤️</button>
+<button id="logout">Logout</button>
+<p id="chatStatus"></p>
 </div>
 
 <script type="module">
@@ -98,98 +65,115 @@ import { initializeApp } from
 "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
 import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
-} from
-"https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+ getAuth, createUserWithEmailAndPassword,
+ signInWithEmailAndPassword, onAuthStateChanged,
+ signOut
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+
+import {
+ getFirestore, collection, addDoc, query,
+ orderBy, onSnapshot, serverTimestamp, limit
+} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyAwNpj3oI5eynwT0-MR-noTTn9A2Puv1dA",
-  authDomain: "niribili-c2c3f.firebaseapp.com",
-  projectId: "niribili-c2c3f",
-  storageBucket: "niribili-c2c3f.firebasestorage.app",
-  messagingSenderId: "937300167810",
-  appId: "1:937300167810:web:edbd8dc9a2a06134fdf89b"
+ apiKey: "AIzaSyAwNpj3oI5eynwT0-MR-noTTn9A2Puv1dA",
+ authDomain: "niribili-c2c3f.firebaseapp.com",
+ projectId: "niribili-c2c3f",
+ storageBucket: "niribili-c2c3f.firebasestorage.app",
+ messagingSenderId: "937300167810",
+ appId: "1:937300167810:web:edbd8dc9a2a06134fdf89b"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
-const emailInput = document.getElementById("email");
-const passwordInput = document.getElementById("password");
-const statusBox = document.getElementById("status");
-const logoutBtn = document.getElementById("logoutBtn");
+const $ = id => document.getElementById(id);
 
-function show(message) {
-  statusBox.textContent = message;
-}
-
-function getError(error) {
-  const messages = {
-    "auth/email-already-in-use": "এই ইমেইলে আগে অ্যাকাউন্ট খোলা হয়েছে।",
-    "auth/invalid-email": "সঠিক ইমেইল লিখুন।",
-    "auth/weak-password": "আরও শক্তিশালী পাসওয়ার্ড দিন।",
-    "auth/invalid-credential": "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।",
-    "auth/network-request-failed": "ইন্টারনেট সংযোগ পরীক্ষা করুন।",
-    "auth/too-many-requests": "অনেকবার চেষ্টা হয়েছে। পরে চেষ্টা করুন।"
-  };
-  return messages[error.code] || "সমস্যা হয়েছে: " + error.code;
-}
-
-window.register = async function () {
-  const email = emailInput.value.trim();
-  const password = passwordInput.value;
-
-  if (!email || !password) {
-    show("ইমেইল ও পাসওয়ার্ড লিখুন।");
-    return;
-  }
-
-  try {
-    show("অ্যাকাউন্ট তৈরি হচ্ছে...");
-    await createUserWithEmailAndPassword(auth, email, password);
-    show("অ্যাকাউন্ট তৈরি হয়েছে!");
-  } catch (error) {
-    show(getError(error));
-  }
+$("register").onclick = async () => {
+ try {
+  await createUserWithEmailAndPassword(
+   auth,$("email").value.trim(),$("password").value
+  );
+  $("status").textContent = "Account created!";
+ } catch(e) {$("status").textContent = e.message;}
 };
 
-window.login = async function () {
-  const email = emailInput.value.trim();
-  const password = passwordInput.value;
-
-  if (!email || !password) {
-    show("ইমেইল ও পাসওয়ার্ড লিখুন।");
-    return;
-  }
-
-  try {
-    show("লগইন হচ্ছে...");
-    await signInWithEmailAndPassword(auth, email, password);
-    show("লগইন সফল হয়েছে!");
-  } catch (error) {
-    show(getError(error));
-  }
+$("signin").onclick = async () => {
+ try {
+  await signInWithEmailAndPassword(
+   auth,$("email").value.trim(),$("password").value
+  );
+ } catch(e) {$("status").textContent = e.message;}
 };
 
-window.logout = async function () {
-  try {
-    await signOut(auth);
-    show("লগআউট হয়েছে।");
-  } catch (error) {
-    show(getError(error));
-  }
-};
+let stopMessages = null;
 
-onAuthStateChanged(auth, user => {
-  logoutBtn.style.display = user ? "block" : "none";
-  if (user) {
-    show("লগইন করা আছে: " + user.email);
-  }
+onAuthStateChanged(auth,user => {
+ if(stopMessages){stopMessages();stopMessages=null;}
+
+ if(user){
+  $("login").style.display="none";
+  $("chat").style.display="block";
+  $("welcome").textContent=user.email;
+
+  const q=query(
+   collection(db,"messages"),
+   orderBy("createdAt","asc"),
+   limit(100)
+  );
+
+  stopMessages=onSnapshot(q,snapshot=>{
+   $("messages").innerHTML="";
+   snapshot.forEach(doc=>{
+    const data=doc.data();
+    const div=document.createElement("div");
+    div.className="msg"+
+      (data.senderUid===user.uid?" mine":"");
+
+    const name=document.createElement("b");
+    name.textContent=data.senderEmail || "User";
+
+    const content=document.createElement("div");
+    content.textContent=data.text;
+
+    div.append(name,content);
+    $("messages").appendChild(div);
+   });
+   $("messages").scrollTop=$("messages").scrollHeight;
+  },error=>{
+   $("chatStatus").textContent=error.message;
+  });
+
+ }else{
+  $("login").style.display="block";
+  $("chat").style.display="none";
+ }
 });
+
+$("send").onclick=async()=>{
+ const text=$("message").value.trim();
+ const user=auth.currentUser;
+ if(!text || !user)return;
+
+ try{
+  $("send").disabled=true;
+  await addDoc(collection(db,"messages"),{
+   text:text,
+   senderUid:user.uid,
+   senderEmail:user.email,
+   createdAt:serverTimestamp()
+  });
+  $("message").value="";
+  $("chatStatus").textContent="";
+ }catch(e){
+  $("chatStatus").textContent=e.message;
+ }finally{
+  $("send").disabled=false;
+ }
+};
+
+$("logout").onclick=()=>signOut(auth);
 </script>
 </body>
 </html>
