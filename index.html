@@ -83,6 +83,17 @@ small {
 #status, #chatStatus {
   overflow-wrap: anywhere;
 }
+
+.profile-box {
+  background: #ffffff20;
+  padding: 12px;
+  border-radius: 15px;
+  margin-bottom: 15px;
+}
+
+.profile-box h3 {
+  margin: 5px;
+}
 </style>
 </head>
 
@@ -106,6 +117,16 @@ small {
 
 <div class="card" id="chat">
   <h1>Niribili ❤️</h1>
+
+  <div class="profile-box">
+    <h3>❤️ আমার প্রোফাইল</h3>
+    <input id="profileName" type="text"
+      maxlength="30"
+      placeholder="আপনার নাম লিখুন">
+    <button id="saveName">নাম সংরক্ষণ করুন</button>
+    <small id="profileStatus"></small>
+  </div>
+
   <p id="welcome"></p>
 
   <div id="messages"></div>
@@ -146,7 +167,9 @@ import {
   getDocs,
   where,
   Timestamp,
-  writeBatch
+  writeBatch,
+  doc,
+  setDoc
 } from
 "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
@@ -166,8 +189,11 @@ const db = getFirestore(app);
 const $ = id => document.getElementById(id);
 
 let stopMessages = null;
+let stopProfiles = null;
 let cleanupTimer = null;
 let cleaning = false;
+
+let profileNames = {};
 
 function showError(error) {
   const messages = {
@@ -238,8 +264,8 @@ async function cleanOldMessages() {
 
       const batch = writeBatch(db);
 
-      snapshot.forEach(doc => {
-        batch.delete(doc.ref);
+      snapshot.forEach(item => {
+        batch.delete(item.ref);
       });
 
       await batch.commit();
@@ -263,26 +289,61 @@ onAuthStateChanged(auth, async user => {
     stopMessages = null;
   }
 
+  if (stopProfiles) {
+    stopProfiles();
+    stopProfiles = null;
+  }
+
   if (cleanupTimer) {
     clearInterval(cleanupTimer);
     cleanupTimer = null;
   }
 
+  profileNames = {};
+
   if (user) {
 
     $("login").style.display = "none";
     $("chat").style.display = "block";
-    $("welcome").textContent = user.email;
+    $("welcome").textContent = "লগইন: " + user.email;
 
-    // পুরোনো মেসেজ পরিষ্কার
+    $("profileName").value = "";
+    $("profileStatus").textContent = "";
+
+    // দুই অ্যাকাউন্টের প্রোফাইল নাম লাইভ দেখবে
+    stopProfiles = onSnapshot(
+      collection(db, "profiles"),
+      snapshot => {
+
+        profileNames = {};
+
+        snapshot.forEach(item => {
+          profileNames[item.id] = item.data().name || "";
+        });
+
+        $("profileName").value =
+          profileNames[user.uid] || "";
+
+        // মেসেজের নাম আপডেট
+        document.querySelectorAll(".msg").forEach(() => {});
+        
+        if (lastMessageSnapshot) {
+          showMessages(lastMessageSnapshot, user);
+        }
+
+      },
+      error => {
+        $("profileStatus").textContent =
+          "প্রোফাইল লোড হয়নি: " + error.message;
+      }
+    );
+
     await cleanOldMessages();
 
-    // প্রতি মিনিটে আবার পরীক্ষা
     cleanupTimer = setInterval(
       cleanOldMessages, 60000
     );
 
-    // সর্বশেষ ১০০টি মেসেজ দেখাবে
     const chatQuery = query(
       collection(db, "messages"),
       orderBy("createdAt", "desc"),
@@ -292,37 +353,11 @@ onAuthStateChanged(auth, async user => {
     stopMessages = onSnapshot(
       chatQuery,
       snapshot => {
-
-        $("messages").innerHTML = "";
-
-        const docs = [...snapshot.docs].reverse();
-
-        docs.forEach(doc => {
-
-          const data = doc.data();
-
-          const div = document.createElement("div");
-
-          div.className = "msg" +
-            (data.senderUid === user.uid ? " mine" : "");
-
-          const name = document.createElement("b");
-          name.textContent = data.senderEmail || "User";
-
-          const content = document.createElement("div");
-          content.textContent = data.text || "";
-
-          div.append(name, content);
-          $("messages").appendChild(div);
-        });
-
-        $("messages").scrollTop =
-          $("messages").scrollHeight;
-
+        lastMessageSnapshot = snapshot;
+        showMessages(snapshot, user);
       },
       error => {
-        $("chatStatus").textContent =
-          showError(error);
+        $("chatStatus").textContent = showError(error);
       }
     );
 
@@ -331,6 +366,80 @@ onAuthStateChanged(auth, async user => {
     $("chat").style.display = "none";
   }
 });
+
+let lastMessageSnapshot = null;
+
+// মেসেজ দেখানো
+function showMessages(snapshot, user) {
+
+  $("messages").innerHTML = "";
+
+  const docs = [...snapshot.docs].reverse();
+
+  docs.forEach(item => {
+
+    const data = item.data();
+
+    const div = document.createElement("div");
+
+    div.className = "msg" +
+      (data.senderUid === user.uid ? " mine" : "");
+
+    const name = document.createElement("b");
+
+    name.textContent =
+      profileNames[data.senderUid] ||
+      data.senderEmail ||
+      "User";
+
+    const content = document.createElement("div");
+    content.textContent = data.text || "";
+
+    div.append(name, content);
+    $("messages").appendChild(div);
+  });
+
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
+// নিজের প্রোফাইলের নাম সংরক্ষণ
+$("saveName").onclick = async () => {
+
+  const user = auth.currentUser;
+  const name = $("profileName").value.trim();
+
+  if (!user) return;
+
+  if (!name) {
+    $("profileStatus").textContent = "আগে একটি নাম লিখুন।";
+    return;
+  }
+
+  if (name.length > 30) {
+    $("profileStatus").textContent =
+      "নাম ৩০ অক্ষরের মধ্যে রাখুন।";
+    return;
+  }
+
+  try {
+
+    $("saveName").disabled = true;
+    $("profileStatus").textContent = "সংরক্ষণ হচ্ছে...";
+
+    await setDoc(
+      doc(db, "profiles", user.uid),
+      { name: name }
+    );
+
+    $("profileStatus").textContent =
+      "নাম সফলভাবে সংরক্ষণ হয়েছে ❤️";
+
+  } catch (e) {
+    $("profileStatus").textContent = showError(e);
+  } finally {
+    $("saveName").disabled = false;
+  }
+};
 
 // মেসেজ পাঠানো
 $("send").onclick = async () => {
