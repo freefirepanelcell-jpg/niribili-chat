@@ -5,53 +5,62 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Niribili</title>
+
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;
- min-height:100vh;
- display:flex;
- align-items:center;
- justify-content:center;
- font-family:Arial,sans-serif;
- color:white;
- background:linear-gradient(145deg,#171b3d,#533b82,#bd6295);
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Arial, sans-serif;
+  color: white;
+  background: linear-gradient(145deg,#171b3d,#533b82,#bd6295);
 }
-.container{
- width:90%;
- max-width:390px;
- padding:35px 24px;
- text-align:center;
- border-radius:25px;
- background:#ffffff20;
- border:1px solid #ffffff40;
+
+.container {
+  width: 90%;
+  max-width: 390px;
+  padding: 35px 24px;
+  text-align: center;
+  border-radius: 25px;
+  background: #ffffff20;
+  border: 1px solid #ffffff40;
 }
-.logo{font-size:55px}
-h1{font-size:35px;margin:12px}
-p{color:#eee0ff;margin-bottom:30px}
-input{
- width:100%;
- padding:17px;
- margin:10px 0;
- border:0;
- border-radius:12px;
- font-size:16px;
- outline:none;
+
+.logo { font-size: 55px; }
+h1 { font-size: 35px; margin: 12px; }
+p { color: #eee0ff; margin-bottom: 30px; }
+
+input {
+  width: 100%;
+  padding: 17px;
+  margin: 10px 0;
+  border: 0;
+  border-radius: 12px;
+  font-size: 16px;
+  outline: none;
 }
-button{
- width:100%;
- padding:17px;
- margin-top:14px;
- border:0;
- border-radius:12px;
- background:#ff80b5;
- color:#28132e;
- font-size:17px;
- font-weight:bold;
+
+button {
+  width: 100%;
+  padding: 17px;
+  margin-top: 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #ff80b5;
+  color: #28132e;
+  font-size: 17px;
+  font-weight: bold;
 }
-.note{font-size:12px;margin-top:25px}
+
+.note { font-size: 12px; margin-top: 25px; }
+#status { font-size: 14px; overflow-wrap: anywhere; }
 </style>
 </head>
+
 <body>
 <div class="container">
 
@@ -60,53 +69,127 @@ button{
 <p>Your Private Chat</p>
 
 <input
- type="tel"
- id="phone"
- placeholder="+880 1XXXXXXXXX"
- maxlength="14"
+  type="email"
+  id="email"
+  placeholder="আপনার Gmail লিখুন"
+  autocomplete="email"
 >
 
 <input
- type="password"
- id="password"
- placeholder="Create Password"
+  type="password"
+  id="password"
+  placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড"
+  autocomplete="current-password"
 >
 
-<button onclick="register()">
-Create Account
+<button onclick="register()">Create Account</button>
+<button onclick="login()">Login</button>
+<button onclick="logout()" id="logoutBtn" style="display:none">
+  Logout
 </button>
 
-<button onclick="login()">
-Login
-</button>
+<div id="status"></div>
 
-<div class="note">
-A Private Chat App ❤️
+<div class="note">A Private Chat App ❤️</div>
 </div>
 
-</div>
+<script type="module">
+import { initializeApp } from
+"https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
-<script>
-function register(){
- const phone=document.getElementById("phone").value.trim();
- const password=document.getElementById("password").value;
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from
+"https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
- if(!/^\+8801[3-9]\d{8}$/.test(phone)){
-  alert("সঠিক বাংলাদেশি মোবাইল নম্বর দিন। যেমন +88017XXXXXXXX");
-  return;
- }
+const firebaseConfig = {
+  apiKey: "AIzaSyAwNpj3oI5eynwT0-MR-noTTn9A2Puv1dA",
+  authDomain: "niribili-c2c3f.firebaseapp.com",
+  projectId: "niribili-c2c3f",
+  storageBucket: "niribili-c2c3f.firebasestorage.app",
+  messagingSenderId: "937300167810",
+  appId: "1:937300167810:web:edbd8dc9a2a06134fdf89b"
+};
 
- if(password.length<6){
-  alert("কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।");
-  return;
- }
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
 
- alert("মোবাইল নম্বর নেওয়া হয়েছে। Firebase OTP সংযোগের পর অ্যাকাউন্ট তৈরি হবে।");
+const emailInput = document.getElementById("email");
+const passwordInput = document.getElementById("password");
+const statusBox = document.getElementById("status");
+const logoutBtn = document.getElementById("logoutBtn");
+
+function show(message) {
+  statusBox.textContent = message;
 }
 
-function login(){
- alert("Firebase লগইন সংযোগ করার পর চালু হবে।");
+function getError(error) {
+  const messages = {
+    "auth/email-already-in-use": "এই ইমেইলে আগে অ্যাকাউন্ট খোলা হয়েছে।",
+    "auth/invalid-email": "সঠিক ইমেইল লিখুন।",
+    "auth/weak-password": "আরও শক্তিশালী পাসওয়ার্ড দিন।",
+    "auth/invalid-credential": "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।",
+    "auth/network-request-failed": "ইন্টারনেট সংযোগ পরীক্ষা করুন।",
+    "auth/too-many-requests": "অনেকবার চেষ্টা হয়েছে। পরে চেষ্টা করুন।"
+  };
+  return messages[error.code] || "সমস্যা হয়েছে: " + error.code;
 }
+
+window.register = async function () {
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!email || !password) {
+    show("ইমেইল ও পাসওয়ার্ড লিখুন।");
+    return;
+  }
+
+  try {
+    show("অ্যাকাউন্ট তৈরি হচ্ছে...");
+    await createUserWithEmailAndPassword(auth, email, password);
+    show("অ্যাকাউন্ট তৈরি হয়েছে!");
+  } catch (error) {
+    show(getError(error));
+  }
+};
+
+window.login = async function () {
+  const email = emailInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!email || !password) {
+    show("ইমেইল ও পাসওয়ার্ড লিখুন।");
+    return;
+  }
+
+  try {
+    show("লগইন হচ্ছে...");
+    await signInWithEmailAndPassword(auth, email, password);
+    show("লগইন সফল হয়েছে!");
+  } catch (error) {
+    show(getError(error));
+  }
+};
+
+window.logout = async function () {
+  try {
+    await signOut(auth);
+    show("লগআউট হয়েছে।");
+  } catch (error) {
+    show(getError(error));
+  }
+};
+
+onAuthStateChanged(auth, user => {
+  logoutBtn.style.display = user ? "block" : "none";
+  if (user) {
+    show("লগইন করা আছে: " + user.email);
+  }
+});
 </script>
 </body>
 </html>
