@@ -5,83 +5,158 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Niribili ❤️</title>
+
 <style>
-*{box-sizing:border-box}
-body{
- margin:0;font-family:Arial,sans-serif;
- background:linear-gradient(140deg,#54236f,#df4b9d);
- color:white;min-height:100vh;padding:20px;
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 12px;
+  font-family: Arial, sans-serif;
+  color: white;
+  background: linear-gradient(140deg,#54236f,#df4b9d);
 }
-.card{
- max-width:500px;margin:30px auto;padding:25px;
- border:1px solid #ffffff80;border-radius:25px;
- background:#ffffff15;text-align:center;
+
+.card {
+  max-width: 500px;
+  margin: 25px auto;
+  padding: 22px;
+  border: 1px solid #ffffff80;
+  border-radius: 25px;
+  background: #ffffff15;
+  text-align: center;
 }
-h1{font-size:32px}
-input,button{
- width:100%;padding:16px;margin:9px 0;
- border:0;border-radius:14px;font-size:17px;
+
+h1 { font-size: 32px; }
+
+input, button {
+  width: 100%;
+  padding: 16px;
+  margin: 9px 0;
+  border: 0;
+  border-radius: 14px;
+  font-size: 16px;
 }
-button{background:#ff58ad;color:#30102e}
-#chat{display:none}
-#messages{
- height:55vh;overflow-y:auto;
- background:#ffffff20;border-radius:15px;
- padding:12px;text-align:left;
+
+button {
+  background: #ff58ad;
+  color: #30102e;
+  font-weight: bold;
+  cursor: pointer;
 }
-.msg{
- background:white;color:#333;padding:10px;
- border-radius:12px;margin:8px 0;
- overflow-wrap:anywhere;
+
+button:disabled { opacity: .6; }
+
+#chat { display: none; }
+
+#messages {
+  height: 52vh;
+  min-height: 280px;
+  overflow-y: auto;
+  background: #ffffff20;
+  border-radius: 15px;
+  padding: 12px;
+  text-align: left;
 }
-.mine{background:#ffd2eb;text-align:right}
-small{display:block;font-size:11px;margin-top:5px}
+
+.msg {
+  background: white;
+  color: #333;
+  padding: 12px;
+  border-radius: 12px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.mine {
+  background: #ffd2eb;
+  text-align: right;
+}
+
+small {
+  display: block;
+  font-size: 11px;
+  margin-top: 6px;
+}
+
+#status, #chatStatus {
+  overflow-wrap: anywhere;
+}
 </style>
 </head>
+
 <body>
 
 <div class="card" id="login">
-<h1>Niribili ❤️</h1>
-<p>Welcome to your private chat</p>
-<input id="email" type="email" placeholder="Your Gmail address">
-<input id="password" type="password" placeholder="Password">
-<button id="register">Create Account</button>
-<button id="signin">Login</button>
-<p id="status"></p>
+  <h1>Niribili ❤️</h1>
+  <p>Your Private Chat</p>
+
+  <input id="email" type="email"
+    placeholder="আপনার Gmail লিখুন">
+
+  <input id="password" type="password"
+    placeholder="পাসওয়ার্ড লিখুন">
+
+  <button id="register">Create Account</button>
+  <button id="signin">Login</button>
+
+  <p id="status"></p>
 </div>
 
 <div class="card" id="chat">
-<h1>Niribili ❤️</h1>
-<p id="welcome"></p>
-<div id="messages"></div>
-<input id="message" placeholder="Write a message...">
-<button id="send">Send ❤️</button>
-<button id="logout">Logout</button>
-<p id="chatStatus"></p>
+  <h1>Niribili ❤️</h1>
+  <p id="welcome"></p>
+
+  <div id="messages"></div>
+
+  <input id="message" type="text"
+    placeholder="Write a message...">
+
+  <button id="send">Send ❤️</button>
+  <button id="logout">Logout</button>
+
+  <p id="chatStatus"></p>
+  <small>মেসেজ পাঠানোর ১ ঘণ্টা পর মুছে যাবে।</small>
 </div>
 
 <script type="module">
+
 import { initializeApp } from
 "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
 
 import {
- getAuth, createUserWithEmailAndPassword,
- signInWithEmailAndPassword, onAuthStateChanged,
- signOut
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from
+"https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js";
 
 import {
- getFirestore, collection, addDoc, query,
- orderBy, onSnapshot, serverTimestamp, limit
-} from "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+  getFirestore,
+  collection,
+  addDoc,
+  query,
+  orderBy,
+  onSnapshot,
+  serverTimestamp,
+  limit,
+  getDocs,
+  where,
+  Timestamp,
+  writeBatch
+} from
+"https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
 const firebaseConfig = {
- apiKey: "AIzaSyAwNpj3oI5eynwT0-MR-noTTn9A2Puv1dA",
- authDomain: "niribili-c2c3f.firebaseapp.com",
- projectId: "niribili-c2c3f",
- storageBucket: "niribili-c2c3f.firebasestorage.app",
- messagingSenderId: "937300167810",
- appId: "1:937300167810:web:edbd8dc9a2a06134fdf89b"
+  apiKey: "AIzaSyAwNpj3oI5eynwT0-MR-noTTn9A2Puv1dA",
+  authDomain: "niribili-c2c3f.firebaseapp.com",
+  projectId: "niribili-c2c3f",
+  storageBucket: "niribili-c2c3f.firebasestorage.app",
+  messagingSenderId: "937300167810",
+  appId: "1:937300167810:web:edbd8dc9a2a06134fdf89b"
 };
 
 const app = initializeApp(firebaseConfig);
@@ -90,90 +165,214 @@ const db = getFirestore(app);
 
 const $ = id => document.getElementById(id);
 
-$("register").onclick = async () => {
- try {
-  await createUserWithEmailAndPassword(
-   auth,$("email").value.trim(),$("password").value
-  );
-  $("status").textContent = "Account created!";
- } catch(e) {$("status").textContent = e.message;}
-};
-
-$("signin").onclick = async () => {
- try {
-  await signInWithEmailAndPassword(
-   auth,$("email").value.trim(),$("password").value
-  );
- } catch(e) {$("status").textContent = e.message;}
-};
-
 let stopMessages = null;
+let cleanupTimer = null;
+let cleaning = false;
 
-onAuthStateChanged(auth,user => {
- if(stopMessages){stopMessages();stopMessages=null;}
+function showError(error) {
+  const messages = {
+    "auth/invalid-credential": "ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।",
+    "auth/email-already-in-use": "এই Gmail-এ অ্যাকাউন্ট আছে। Login করুন।",
+    "auth/weak-password": "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।",
+    "auth/invalid-email": "সঠিক Gmail লিখুন।",
+    "permission-denied": "অনুমতি নেই। Firestore Rules পরীক্ষা করুন।"
+  };
 
- if(user){
-  $("login").style.display="none";
-  $("chat").style.display="block";
-  $("welcome").textContent=user.email;
+  return messages[error.code] || error.message;
+}
 
-  const q=query(
-   collection(db,"messages"),
-   orderBy("createdAt","asc"),
-   limit(100)
-  );
+// অ্যাকাউন্ট তৈরি
+$("register").onclick = async () => {
+  try {
+    await createUserWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
 
-  stopMessages=onSnapshot(q,snapshot=>{
-   $("messages").innerHTML="";
-   snapshot.forEach(doc=>{
-    const data=doc.data();
-    const div=document.createElement("div");
-    div.className="msg"+
-      (data.senderUid===user.uid?" mine":"");
+    $("status").textContent = "অ্যাকাউন্ট তৈরি হয়েছে!";
+  } catch (e) {
+    $("status").textContent = showError(e);
+  }
+};
 
-    const name=document.createElement("b");
-    name.textContent=data.senderEmail || "User";
+// লগইন
+$("signin").onclick = async () => {
+  try {
+    $("status").textContent = "লগইন হচ্ছে...";
 
-    const content=document.createElement("div");
-    content.textContent=data.text;
+    await signInWithEmailAndPassword(
+      auth,
+      $("email").value.trim(),
+      $("password").value
+    );
 
-    div.append(name,content);
-    $("messages").appendChild(div);
-   });
-   $("messages").scrollTop=$("messages").scrollHeight;
-  },error=>{
-   $("chatStatus").textContent=error.message;
-  });
+  } catch (e) {
+    $("status").textContent = showError(e);
+  }
+};
 
- }else{
-  $("login").style.display="block";
-  $("chat").style.display="none";
- }
+// এক ঘণ্টা পার হওয়া মেসেজ মুছবে
+async function cleanOldMessages() {
+
+  if (cleaning || !auth.currentUser) return;
+
+  cleaning = true;
+
+  try {
+    while (auth.currentUser) {
+
+      const cutoff = Timestamp.fromMillis(
+        Date.now() - 60 * 60 * 1000
+      );
+
+      const oldQuery = query(
+        collection(db, "messages"),
+        where("createdAt", "<=", cutoff),
+        limit(200)
+      );
+
+      const snapshot = await getDocs(oldQuery);
+
+      if (snapshot.empty) break;
+
+      const batch = writeBatch(db);
+
+      snapshot.forEach(doc => {
+        batch.delete(doc.ref);
+      });
+
+      await batch.commit();
+
+      if (snapshot.size < 200) break;
+    }
+
+  } catch (e) {
+    $("chatStatus").textContent =
+      "পুরোনো মেসেজ পরিষ্কার করা যায়নি: " + e.message;
+  } finally {
+    cleaning = false;
+  }
+}
+
+// লগইন অবস্থা
+onAuthStateChanged(auth, async user => {
+
+  if (stopMessages) {
+    stopMessages();
+    stopMessages = null;
+  }
+
+  if (cleanupTimer) {
+    clearInterval(cleanupTimer);
+    cleanupTimer = null;
+  }
+
+  if (user) {
+
+    $("login").style.display = "none";
+    $("chat").style.display = "block";
+    $("welcome").textContent = user.email;
+
+    // পুরোনো মেসেজ পরিষ্কার
+    await cleanOldMessages();
+
+    // প্রতি মিনিটে আবার পরীক্ষা
+    cleanupTimer = setInterval(
+      cleanOldMessages, 60000
+    );
+
+    // সর্বশেষ ১০০টি মেসেজ দেখাবে
+    const chatQuery = query(
+      collection(db, "messages"),
+      orderBy("createdAt", "desc"),
+      limit(100)
+    );
+
+    stopMessages = onSnapshot(
+      chatQuery,
+      snapshot => {
+
+        $("messages").innerHTML = "";
+
+        const docs = [...snapshot.docs].reverse();
+
+        docs.forEach(doc => {
+
+          const data = doc.data();
+
+          const div = document.createElement("div");
+
+          div.className = "msg" +
+            (data.senderUid === user.uid ? " mine" : "");
+
+          const name = document.createElement("b");
+          name.textContent = data.senderEmail || "User";
+
+          const content = document.createElement("div");
+          content.textContent = data.text || "";
+
+          div.append(name, content);
+          $("messages").appendChild(div);
+        });
+
+        $("messages").scrollTop =
+          $("messages").scrollHeight;
+
+      },
+      error => {
+        $("chatStatus").textContent =
+          showError(error);
+      }
+    );
+
+  } else {
+    $("login").style.display = "block";
+    $("chat").style.display = "none";
+  }
 });
 
-$("send").onclick=async()=>{
- const text=$("message").value.trim();
- const user=auth.currentUser;
- if(!text || !user)return;
+// মেসেজ পাঠানো
+$("send").onclick = async () => {
 
- try{
-  $("send").disabled=true;
-  await addDoc(collection(db,"messages"),{
-   text:text,
-   senderUid:user.uid,
-   senderEmail:user.email,
-   createdAt:serverTimestamp()
-  });
-  $("message").value="";
-  $("chatStatus").textContent="";
- }catch(e){
-  $("chatStatus").textContent=e.message;
- }finally{
-  $("send").disabled=false;
- }
+  const text = $("message").value.trim();
+  const user = auth.currentUser;
+
+  if (!text || !user) return;
+
+  try {
+
+    $("send").disabled = true;
+
+    await addDoc(collection(db, "messages"), {
+      text: text,
+      senderUid: user.uid,
+      senderEmail: user.email,
+      createdAt: serverTimestamp()
+    });
+
+    $("message").value = "";
+    $("chatStatus").textContent = "";
+
+  } catch (e) {
+    $("chatStatus").textContent = showError(e);
+  } finally {
+    $("send").disabled = false;
+  }
 };
 
-$("logout").onclick=()=>signOut(auth);
+// Enter চাপলে মেসেজ যাবে
+$("message").addEventListener("keydown", e => {
+  if (e.key === "Enter") {
+    $("send").click();
+  }
+});
+
+// লগআউট
+$("logout").onclick = async () => {
+  await signOut(auth);
+};
+
 </script>
 </body>
 </html>
