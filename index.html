@@ -32,8 +32,8 @@ h1 { font-size: 32px; }
 
 input, button {
   width: 100%;
-  padding: 16px;
-  margin: 9px 0;
+  padding: 14px;
+  margin: 8px 0;
   border: 0;
   border-radius: 14px;
   font-size: 16px;
@@ -51,8 +51,8 @@ button:disabled { opacity: .6; }
 #chat { display: none; }
 
 #messages {
-  height: 52vh;
-  min-height: 280px;
+  height: 45vh;
+  min-height: 250px;
   overflow-y: auto;
   background: #ffffff20;
   border-radius: 15px;
@@ -103,19 +103,16 @@ small {
   display: none;
 }
 
-.profile-preview {
+.profile-preview, .avatar {
   width: 42px;
   height: 42px;
   border-radius: 50%;
   object-fit: cover;
-  background: #ffffff50;
+  background: #eee;
   border: 2px solid white;
-  margin: 0;
 }
 
-.profile-box[open] {
-  max-width: 100%;
-}
+.profile-box[open] { max-width: 100%; }
 
 .file-label {
   display: block;
@@ -129,13 +126,60 @@ small {
 }
 
 .avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 50%;
-  object-fit: cover;
-  background: #eee;
   vertical-align: middle;
   margin-right: 8px;
+}
+
+.call-panel {
+  background: #ffffff20;
+  padding: 12px;
+  border-radius: 18px;
+  margin: 12px 0;
+}
+
+.call-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.call-buttons button { flex: 1; }
+
+#incoming {
+  display: none;
+  background: #fff;
+  color: #54236f;
+  padding: 14px;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+
+#videoArea {
+  display: none;
+  margin: 12px 0;
+}
+
+video {
+  width: 100%;
+  max-height: 260px;
+  background: #210d2d;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+#localVideo {
+  width: 110px;
+  height: 145px;
+  position: relative;
+  margin-top: -90px;
+  border: 2px solid white;
+}
+
+#remoteVideo {
+  min-height: 180px;
+}
+
+#callStatus {
+  overflow-wrap: anywhere;
 }
 
 </style>
@@ -147,15 +191,11 @@ small {
   <h1>Niribili ❤️</h1>
   <p>Your Private Chat</p>
 
-  <input id="email" type="email"
-    placeholder="আপনার Gmail লিখুন">
-
-  <input id="password" type="password"
-    placeholder="পাসওয়ার্ড লিখুন">
+  <input id="email" type="email" placeholder="আপনার Gmail লিখুন">
+  <input id="password" type="password" placeholder="পাসওয়ার্ড লিখুন">
 
   <button id="register">Create Account</button>
   <button id="signin">Login</button>
-
   <p id="status"></p>
 </div>
 
@@ -163,45 +203,57 @@ small {
 
   <h1>Niribili ❤️</h1>
 
-  <details class="profile-box">
-
+  <details class="profile-box" id="profile-box">
     <summary>
-      <img id="preview" class="profile-preview"
-        alt="প্রোফাইল ছবি">
+      <img id="preview" class="profile-preview" alt="প্রোফাইল ছবি">
       ❤️ আমার প্রোফাইল
     </summary>
 
-    <label class="file-label" for="photoInput">
-      ছবি নির্বাচন করুন
-    </label>
+    <label class="file-label" for="photoInput">ছবি নির্বাচন করুন</label>
+    <input id="photoInput" type="file" accept="image/*" hidden>
 
-    <input id="photoInput" type="file"
-      accept="image/*" hidden>
-
-    <input id="profileName" type="text"
-      maxlength="30"
+    <input id="profileName" type="text" maxlength="30"
       placeholder="আপনার নাম লিখুন">
 
-    <button id="saveName">
-      প্রোফাইল সংরক্ষণ করুন
-    </button>
-
+    <button id="saveName">প্রোফাইল সংরক্ষণ করুন</button>
     <small id="profileStatus"></small>
-
   </details>
 
   <p id="welcome"></p>
 
+  <div class="call-panel">
+    <b>❤️ কল করুন</b>
+    <div class="call-buttons">
+      <button id="voiceCall">📞 ভয়েস কল</button>
+      <button id="videoCall">🎥 ভিডিও কল</button>
+    </div>
+
+    <div id="incoming">
+      <b id="incomingText">আপনার কাছে কল এসেছে!</b>
+      <div class="call-buttons">
+        <button id="acceptCall">গ্রহণ করুন</button>
+        <button id="rejectCall">বাতিল</button>
+      </div>
+    </div>
+
+    <div id="videoArea">
+      <video id="remoteVideo" autoplay playsinline></video>
+      <video id="localVideo" autoplay muted playsinline></video>
+    </div>
+
+    <p id="callStatus"></p>
+    <button id="endCall" style="display:none;background:#ffdddd">
+      🔴 কল কেটে দিন
+    </button>
+  </div>
+
   <div id="messages"></div>
 
-  <input id="message" type="text"
-    placeholder="Write a message...">
-
+  <input id="message" type="text" placeholder="Write a message...">
   <button id="send">Send ❤️</button>
   <button id="logout">Logout</button>
 
   <p id="chatStatus"></p>
-
   <small>মেসেজ পাঠানোর ১ ঘণ্টা পর মুছে যাবে।</small>
 
 </div>
@@ -234,7 +286,10 @@ import {
   Timestamp,
   writeBatch,
   doc,
-  setDoc
+  setDoc,
+  getDoc,
+  updateDoc,
+  arrayUnion
 } from
 "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
 
@@ -253,8 +308,15 @@ const db = getFirestore(app);
 
 const $ = id => document.getElementById(id);
 
+const USER_IDS = [
+  "vPKqebgPyPQdctF7TlVm5EBbX1w2",
+  "hNzmvm5f10MSVCpuuFLppmnBgZe2"
+];
+
 let stopMessages = null;
 let stopProfiles = null;
+let stopIncoming = null;
+let stopCall = null;
 let cleanupTimer = null;
 let cleaning = false;
 
@@ -262,6 +324,16 @@ let profileNames = {};
 let profilePhotos = {};
 let selectedPhoto = "";
 let lastMessageSnapshot = null;
+
+let pc = null;
+let localStream = null;
+let currentCallRef = null;
+let currentCallId = null;
+let currentCallType = null;
+let remoteDescriptionReady = false;
+let seenCandidates = new Set();
+let incomingCall = null;
+let endingCall = false;
 
 function showError(error) {
   const messages = {
@@ -283,7 +355,6 @@ $("register").onclick = async () => {
       $("email").value.trim(),
       $("password").value
     );
-
     $("status").textContent = "অ্যাকাউন্ট তৈরি হয়েছে!";
   } catch (e) {
     $("status").textContent = showError(e);
@@ -294,7 +365,6 @@ $("register").onclick = async () => {
 $("signin").onclick = async () => {
   try {
     $("status").textContent = "লগইন হচ্ছে...";
-
     await signInWithEmailAndPassword(
       auth,
       $("email").value.trim(),
@@ -307,7 +377,6 @@ $("signin").onclick = async () => {
 
 // ছবি ছোট করা
 async function compressPhoto(file) {
-
   if (!file.type.startsWith("image/")) {
     throw new Error("একটি ছবি নির্বাচন করুন।");
   }
@@ -317,7 +386,6 @@ async function compressPhoto(file) {
   }
 
   const bitmap = await createImageBitmap(file);
-
   const canvas = document.createElement("canvas");
 
   const scale = Math.min(
@@ -348,28 +416,21 @@ async function compressPhoto(file) {
   return result;
 }
 
-// ছবি নির্বাচন
 $("photoInput").onchange = async event => {
-
   const file = event.target.files[0];
   if (!file) return;
 
   try {
     $("profileStatus").textContent = "ছবি প্রস্তুত হচ্ছে...";
-
     selectedPhoto = await compressPhoto(file);
-
     $("preview").src = selectedPhoto;
-
     $("profileStatus").textContent =
       "ছবি নির্বাচন হয়েছে। এবার সংরক্ষণ করুন।";
-
   } catch (e) {
     $("profileStatus").textContent = e.message;
   }
 };
 
-// নিজের ছবি দেখানো
 function updatePreview() {
   const user = auth.currentUser;
 
@@ -382,14 +443,11 @@ function updatePreview() {
 
 // এক ঘণ্টা পার হওয়া মেসেজ মুছবে
 async function cleanOldMessages() {
-
   if (cleaning || !auth.currentUser) return;
-
   cleaning = true;
 
   try {
     while (auth.currentUser) {
-
       const cutoff = Timestamp.fromMillis(
         Date.now() - 60 * 60 * 1000
       );
@@ -401,18 +459,14 @@ async function cleanOldMessages() {
       );
 
       const snapshot = await getDocs(oldQuery);
-
       if (snapshot.empty) break;
 
       const batch = writeBatch(db);
-
       snapshot.forEach(item => batch.delete(item.ref));
-
       await batch.commit();
 
       if (snapshot.size < 200) break;
     }
-
   } catch (e) {
     $("chatStatus").textContent =
       "পুরোনো মেসেজ পরিষ্কার করা যায়নি: " + e.message;
@@ -423,15 +477,12 @@ async function cleanOldMessages() {
 
 // মেসেজ দেখানো
 function showMessages(snapshot, user) {
-
   $("messages").innerHTML = "";
 
   const docs = [...snapshot.docs].reverse();
 
   docs.forEach(item => {
-
     const data = item.data();
-
     const div = document.createElement("div");
 
     div.className = "msg" +
@@ -446,11 +497,9 @@ function showMessages(snapshot, user) {
     }
 
     const name = document.createElement("b");
-
     name.textContent =
       profileNames[data.senderUid] ||
-      data.senderEmail ||
-      "User";
+      data.senderEmail || "User";
 
     const content = document.createElement("div");
     content.textContent = data.text || "";
@@ -462,28 +511,510 @@ function showMessages(snapshot, user) {
   $("messages").scrollTop = $("messages").scrollHeight;
 }
 
+// অন্য ব্যবহারকারীর UID
+function otherUserId() {
+  const user = auth.currentUser;
+  if (!user) return null;
+  return USER_IDS.find(id => id !== user.uid) || null;
+}
+
+// কলের জন্য WebRTC সংযোগ
+function createPeerConnection(callRef, role) {
+  pc = new RTCPeerConnection({
+    iceServers: [
+      { urls: "stun:stun.l.google.com:19302" },
+      { urls: "stun:stun1.l.google.com:19302" }
+    ]
+  });
+
+  pc.onicecandidate = async event => {
+    if (!event.candidate || !currentCallRef) return;
+
+    try {
+      const field = role === "caller"
+        ? "callerCandidates"
+        : "calleeCandidates";
+
+      await updateDoc(currentCallRef, {
+        [field]: arrayUnion(event.candidate.toJSON())
+      });
+    } catch (e) {
+      $("callStatus").textContent =
+        "কলের নেটওয়ার্ক তথ্য পাঠানো যায়নি: " + e.message;
+    }
+  };
+
+  pc.ontrack = event => {
+    $("remoteVideo").srcObject = event.streams[0];
+  };
+
+  pc.onconnectionstatechange = () => {
+    if (!pc) return;
+
+    if (pc.connectionState === "connected") {
+      $("callStatus").textContent = "কল সংযুক্ত হয়েছে ❤️";
+    } else if (pc.connectionState === "failed") {
+      $("callStatus").textContent =
+        "কল সংযোগ হয়নি। নেটওয়ার্ক বা TURN সার্ভার প্রয়োজন হতে পারে।";
+    } else if (pc.connectionState === "disconnected") {
+      $("callStatus").textContent = "কল সংযোগ বিচ্ছিন্ন হয়েছে।";
+    }
+  };
+
+  return pc;
+}
+
+// মাইক্রোফোন / ক্যামেরা চালু
+async function getMedia(type) {
+  return await navigator.mediaDevices.getUserMedia({
+    audio: true,
+    video: type === "video"
+  });
+}
+
+// নিজের ভিডিও দেখানো
+function showLocalVideo() {
+  $("localVideo").srcObject = localStream;
+  $("videoArea").style.display =
+    currentCallType === "video" ? "block" : "none";
+}
+
+// কলের অবস্থা শুনবে
+function listenToCall(callId) {
+  if (stopCall) stopCall();
+
+  stopCall = onSnapshot(
+    doc(db, "calls", callId),
+    async snapshot => {
+      if (!snapshot.exists()) {
+        await finishCallUI("কলটি পাওয়া যাচ্ছে না।");
+        return;
+      }
+
+      const data = snapshot.data();
+
+      if (data.status === "ended" || data.status === "rejected") {
+        await finishCallUI(
+          data.status === "rejected"
+            ? "কলটি গ্রহণ করা হয়নি।"
+            : "কল শেষ হয়েছে।"
+        );
+        return;
+      }
+
+      if (!pc) return;
+
+      try {
+        // অপর পক্ষের offer / answer গ্রহণ
+        if (
+          data.answer &&
+          !pc.currentRemoteDescription &&
+          data.callerUid === auth.currentUser.uid
+        ) {
+          await pc.setRemoteDescription(
+            new RTCSessionDescription(data.answer)
+          );
+          remoteDescriptionReady = true;
+        }
+
+        if (
+          data.offer &&
+          !pc.currentRemoteDescription &&
+          data.calleeUid === auth.currentUser.uid
+        ) {
+          // অফারটি acceptCall ফাংশনেই বসানো হয়
+        }
+
+        // অপর পক্ষের ICE candidate গ্রহণ
+        const remoteList =
+          data.callerUid === auth.currentUser.uid
+            ? (data.calleeCandidates || [])
+            : (data.callerCandidates || []);
+
+        if (remoteDescriptionReady) {
+          for (const candidate of remoteList) {
+            const key = JSON.stringify(candidate);
+
+            if (seenCandidates.has(key)) continue;
+            seenCandidates.add(key);
+
+            try {
+              await pc.addIceCandidate(
+                new RTCIceCandidate(candidate)
+              );
+            } catch (e) {
+              console.log("ICE candidate:", e);
+            }
+          }
+        }
+
+      } catch (e) {
+        $("callStatus").textContent = showError(e);
+      }
+    },
+    error => {
+      $("callStatus").textContent = showError(error);
+    }
+  );
+}
+
+// কল শুরু
+async function startCall(type) {
+  if (pc) {
+    $("callStatus").textContent = "আগের কলটি আগে শেষ করুন।";
+    return;
+  }
+
+  const user = auth.currentUser;
+  const other = otherUserId();
+
+  if (!user || !other) return;
+
+  if (!navigator.mediaDevices?.getUserMedia) {
+    $("callStatus").textContent =
+      "এই ব্রাউজারে কল সুবিধা নেই। HTTPS লিংক দিয়ে খুলুন।";
+    return;
+  }
+
+  try {
+    $("voiceCall").disabled = true;
+    $("videoCall").disabled = true;
+    $("callStatus").textContent =
+      "মাইক্রোফোন / ক্যামেরার অনুমতি দিন...";
+
+    localStream = await getMedia(type);
+    currentCallType = type;
+    seenCandidates = new Set();
+    remoteDescriptionReady = false;
+
+    currentCallRef = null;
+    pc = new RTCPeerConnection({
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    });
+
+    localStream.getTracks().forEach(track => {
+      pc.addTrack(track, localStream);
+    });
+
+    pc.ontrack = event => {
+      $("remoteVideo").srcObject = event.streams[0];
+    };
+
+    pc.onicecandidate = async event => {
+      if (!event.candidate || !currentCallRef) return;
+
+      try {
+        await updateDoc(currentCallRef, {
+          callerCandidates: arrayUnion(event.candidate.toJSON())
+        });
+      } catch (e) {
+        $("callStatus").textContent = showError(e);
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (!pc) return;
+      if (pc.connectionState === "connected") {
+        $("callStatus").textContent = "কল সংযুক্ত হয়েছে ❤️";
+      }
+      if (pc.connectionState === "failed") {
+        $("callStatus").textContent =
+          "কল সংযোগ ব্যর্থ। TURN সার্ভার প্রয়োজন হতে পারে।";
+      }
+    };
+
+    showLocalVideo();
+
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+
+    currentCallRef = await addDoc(collection(db, "calls"), {
+      callerUid: user.uid,
+      calleeUid: other,
+      type: type,
+      status: "ringing",
+      offer: {
+        type: pc.localDescription.type,
+        sdp: pc.localDescription.sdp
+      },
+      answer: null,
+      callerCandidates: [],
+      calleeCandidates: [],
+      createdAt: serverTimestamp()
+    });
+
+    currentCallId = currentCallRef.id;
+
+    $("callStatus").textContent = "অপর পক্ষকে কল করা হচ্ছে...";
+    $("endCall").style.display = "block";
+
+    listenToCall(currentCallId);
+
+  } catch (e) {
+    await finishCallUI("কল শুরু করা যায়নি: " + showError(e));
+  } finally {
+    $("voiceCall").disabled = false;
+    $("videoCall").disabled = false;
+  }
+}
+
+// ইনকামিং কল শোনা
+function listenForIncoming(user) {
+  if (stopIncoming) stopIncoming();
+
+  const other = otherUserId();
+  if (!other) return;
+
+  const incomingQuery = query(
+    collection(db, "calls"),
+    where("calleeUid", "==", user.uid),
+    where("callerUid", "==", other),
+    where("status", "==", "ringing"),
+    limit(1)
+  );
+
+  stopIncoming = onSnapshot(
+    incomingQuery,
+    snapshot => {
+      if (pc) return;
+
+      if (snapshot.empty) {
+        incomingCall = null;
+        $("incoming").style.display = "none";
+        return;
+      }
+
+      const item = snapshot.docs[0];
+      incomingCall = {
+        id: item.id,
+        ref: item.ref,
+        data: item.data()
+      };
+
+      const callerName =
+        profileNames[incomingCall.data.callerUid] || "অপর পক্ষ";
+
+      $("incomingText").textContent =
+        callerName + " আপনাকে " +
+        (incomingCall.data.type === "video" ? "ভিডিও" : "ভয়েস") +
+        " কল দিচ্ছেন!";
+
+      $("incoming").style.display = "block";
+    },
+    error => {
+      $("callStatus").textContent = showError(error);
+    }
+  );
+}
+
+// কল গ্রহণ
+$("acceptCall").onclick = async () => {
+  if (!incomingCall || pc) return;
+
+  const call = incomingCall;
+
+  try {
+    $("acceptCall").disabled = true;
+    $("callStatus").textContent = "কল গ্রহণ হচ্ছে...";
+
+    currentCallRef = call.ref;
+    currentCallId = call.id;
+    currentCallType = call.data.type;
+    seenCandidates = new Set();
+    remoteDescriptionReady = false;
+
+    localStream = await getMedia(currentCallType);
+
+    pc = new RTCPeerConnection({
+      iceServers: [
+        { urls: "stun:stun.l.google.com:19302" },
+        { urls: "stun:stun1.l.google.com:19302" }
+      ]
+    });
+
+    localStream.getTracks().forEach(track => {
+      pc.addTrack(track, localStream);
+    });
+
+    pc.ontrack = event => {
+      $("remoteVideo").srcObject = event.streams[0];
+    };
+
+    pc.onicecandidate = async event => {
+      if (!event.candidate || !currentCallRef) return;
+
+      try {
+        await updateDoc(currentCallRef, {
+          calleeCandidates: arrayUnion(event.candidate.toJSON())
+        });
+      } catch (e) {
+        $("callStatus").textContent = showError(e);
+      }
+    };
+
+    pc.onconnectionstatechange = () => {
+      if (!pc) return;
+      if (pc.connectionState === "connected") {
+        $("callStatus").textContent = "কল সংযুক্ত হয়েছে ❤️";
+      }
+      if (pc.connectionState === "failed") {
+        $("callStatus").textContent =
+          "কল সংযোগ ব্যর্থ। TURN সার্ভার প্রয়োজন হতে পারে।";
+      }
+    };
+
+    await pc.setRemoteDescription(
+      new RTCSessionDescription(call.data.offer)
+    );
+
+    remoteDescriptionReady = true;
+
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+
+    await updateDoc(currentCallRef, {
+      answer: {
+        type: pc.localDescription.type,
+        sdp: pc.localDescription.sdp
+      },
+      status: "active"
+    });
+
+    $("incoming").style.display = "none";
+    $("endCall").style.display = "block";
+    $("callStatus").textContent = "কল সংযুক্ত হওয়ার অপেক্ষায়...";
+    showLocalVideo();
+
+    listenToCall(currentCallId);
+
+  } catch (e) {
+    try {
+      await updateDoc(call.ref, { status: "rejected" });
+    } catch (_) {}
+
+    await finishCallUI("কল গ্রহণ করা যায়নি: " + showError(e));
+
+  } finally {
+    $("acceptCall").disabled = false;
+  }
+};
+
+// কল বাতিল / প্রত্যাখ্যান
+$("rejectCall").onclick = async () => {
+  if (!incomingCall) return;
+
+  try {
+    await updateDoc(incomingCall.ref, {
+      status: "rejected"
+    });
+  } catch (e) {
+    $("callStatus").textContent = showError(e);
+  }
+
+  incomingCall = null;
+  $("incoming").style.display = "none";
+};
+
+// কল UI বন্ধ
+async function finishCallUI(message) {
+  if (endingCall) return;
+  endingCall = true;
+
+  if (stopCall) stopCall();
+  stopCall = null;
+
+  if (pc) {
+    pc.onicecandidate = null;
+    pc.ontrack = null;
+    pc.close();
+  }
+
+  pc = null;
+
+  if (localStream) {
+    localStream.getTracks().forEach(track => track.stop());
+  }
+
+  localStream = null;
+
+  $("localVideo").srcObject = null;
+  $("remoteVideo").srcObject = null;
+  $("videoArea").style.display = "none";
+  $("endCall").style.display = "none";
+  $("incoming").style.display = "none";
+
+  $("voiceCall").disabled = false;
+  $("videoCall").disabled = false;
+
+  currentCallRef = null;
+  currentCallId = null;
+  currentCallType = null;
+  remoteDescriptionReady = false;
+  seenCandidates = new Set();
+
+  $("callStatus").textContent = message || "";
+
+  endingCall = false;
+}
+
+// কল কেটে দেওয়া
+$("endCall").onclick = async () => {
+  const ref = currentCallRef;
+
+  if (ref) {
+    try {
+      await updateDoc(ref, { status: "ended" });
+    } catch (e) {
+      $("callStatus").textContent = showError(e);
+    }
+  }
+
+  await finishCallUI("কল শেষ হয়েছে।");
+};
+
+$("voiceCall").onclick = () => startCall("audio");
+$("videoCall").onclick = () => startCall("video");
+
 // লগইন অবস্থা
 onAuthStateChanged(auth, async user => {
 
   if (stopMessages) stopMessages();
   if (stopProfiles) stopProfiles();
+  if (stopIncoming) stopIncoming();
+  if (stopCall) stopCall();
 
   stopMessages = null;
   stopProfiles = null;
+  stopIncoming = null;
+  stopCall = null;
 
   if (cleanupTimer) clearInterval(cleanupTimer);
   cleanupTimer = null;
+
+  await finishCallUI("");
 
   profileNames = {};
   profilePhotos = {};
   selectedPhoto = "";
   lastMessageSnapshot = null;
+  incomingCall = null;
 
   if (user) {
 
+    if (!USER_IDS.includes(user.uid)) {
+      $("login").style.display = "block";
+      $("chat").style.display = "none";
+      $("status").textContent =
+        "এই অ্যাপটি নির্দিষ্ট দুইটি অ্যাকাউন্টের জন্য।";
+      await signOut(auth);
+      return;
+    }
+
     $("login").style.display = "none";
     $("chat").style.display = "block";
-
     $("welcome").textContent = "লগইন: " + user.email;
 
     $("profileName").value = "";
@@ -493,7 +1024,6 @@ onAuthStateChanged(auth, async user => {
     stopProfiles = onSnapshot(
       collection(db, "profiles"),
       snapshot => {
-
         profileNames = {};
         profilePhotos = {};
 
@@ -517,8 +1047,9 @@ onAuthStateChanged(auth, async user => {
       }
     );
 
-    await cleanOldMessages();
+    listenForIncoming(user);
 
+    await cleanOldMessages();
     cleanupTimer = setInterval(cleanOldMessages, 60000);
 
     const chatQuery = query(
@@ -546,7 +1077,6 @@ onAuthStateChanged(auth, async user => {
 
 // নাম ও ছবি সংরক্ষণ
 $("saveName").onclick = async () => {
-
   const user = auth.currentUser;
   const name = $("profileName").value.trim();
 
@@ -559,7 +1089,6 @@ $("saveName").onclick = async () => {
   }
 
   try {
-
     $("saveName").disabled = true;
     $("profileStatus").textContent = "সংরক্ষণ হচ্ছে...";
 
@@ -578,11 +1107,10 @@ $("saveName").onclick = async () => {
     );
 
     selectedPhoto = "";
-
     $("profileStatus").textContent =
       "নাম ও ছবি সংরক্ষণ হয়েছে ❤️";
 
-    $("profile-box")?.removeAttribute("open");
+    $("profile-box").removeAttribute("open");
 
   } catch (e) {
     $("profileStatus").textContent = showError(e);
@@ -593,14 +1121,12 @@ $("saveName").onclick = async () => {
 
 // মেসেজ পাঠানো
 $("send").onclick = async () => {
-
   const text = $("message").value.trim();
   const user = auth.currentUser;
 
   if (!text || !user) return;
 
   try {
-
     $("send").disabled = true;
 
     await addDoc(collection(db, "messages"), {
@@ -626,6 +1152,7 @@ $("message").addEventListener("keydown", e => {
 
 // লগআউট
 $("logout").onclick = async () => {
+  await finishCallUI("");
   await signOut(auth);
 };
 
