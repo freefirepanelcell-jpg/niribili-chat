@@ -1,0 +1,112 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Niribili</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ min-height:100vh;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-family:Arial,sans-serif;
+ color:white;
+ background:linear-gradient(145deg,#171b3d,#533b82,#bd6295);
+}
+.container{
+ width:90%;
+ max-width:390px;
+ padding:35px 24px;
+ text-align:center;
+ border-radius:25px;
+ background:#ffffff20;
+ border:1px solid #ffffff40;
+}
+.logo{font-size:55px}
+h1{font-size:35px;margin:12px}
+p{color:#eee0ff;margin-bottom:30px}
+input{
+ width:100%;
+ padding:17px;
+ margin:10px 0;
+ border:0;
+ border-radius:12px;
+ font-size:16px;
+ outline:none;
+}
+button{
+ width:100%;
+ padding:17px;
+ margin-top:14px;
+ border:0;
+ border-radius:12px;
+ background:#ff80b5;
+ color:#28132e;
+ font-size:17px;
+ font-weight:bold;
+}
+.note{font-size:12px;margin-top:25px}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="logo">♡</div>
+<h1>Niribili</h1>
+<p>Your Private Chat</p>
+
+<input
+ type="tel"
+ id="phone"
+ placeholder="+880 1XXXXXXXXX"
+ maxlength="14"
+>
+
+<input
+ type="password"
+ id="password"
+ placeholder="Create Password"
+>
+
+<button onclick="register()">
+Create Account
+</button>
+
+<button onclick="login()">
+Login
+</button>
+
+<div class="note">
+A Private Chat App ❤️
+</div>
+
+</div>
+
+<script>
+function register(){
+ const phone=document.getElementById("phone").value.trim();
+ const password=document.getElementById("password").value;
+
+ if(!/^\+8801[3-9]\d{8}$/.test(phone)){
+  alert("সঠিক বাংলাদেশি মোবাইল নম্বর দিন। যেমন +88017XXXXXXXX");
+  return;
+ }
+
+ if(password.length<6){
+  alert("কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।");
+  return;
+ }
+
+ alert("মোবাইল নম্বর নেওয়া হয়েছে। Firebase OTP সংযোগের পর অ্যাকাউন্ট তৈরি হবে।");
+}
+
+function login(){
+ alert("Firebase লগইন সংযোগ করার পর চালু হবে।");
+}
+</script>
+</body>
+</html>
