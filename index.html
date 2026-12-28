@@ -21,7 +21,7 @@ body {
 .card {
   max-width: 500px;
   margin: 25px auto;
-  padding: 22px;
+  padding: 18px;
   border: 1px solid #ffffff80;
   border-radius: 25px;
   background: #ffffff15;
@@ -80,20 +80,64 @@ small {
   margin-top: 6px;
 }
 
-#status, #chatStatus {
-  overflow-wrap: anywhere;
-}
-
 .profile-box {
-  background: #ffffff20;
-  padding: 12px;
+  background: #ffffff25;
+  padding: 8px 12px;
   border-radius: 15px;
-  margin-bottom: 15px;
+  margin: 0 0 12px auto;
+  max-width: 240px;
+  text-align: center;
 }
 
-.profile-box h3 {
-  margin: 5px;
+.profile-box summary {
+  cursor: pointer;
+  list-style: none;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
+
+.profile-box summary::-webkit-details-marker {
+  display: none;
+}
+
+.profile-preview {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ffffff50;
+  border: 2px solid white;
+  margin: 0;
+}
+
+.profile-box[open] {
+  max-width: 100%;
+}
+
+.file-label {
+  display: block;
+  background: white;
+  color: #54236f;
+  padding: 12px;
+  border-radius: 14px;
+  margin: 10px 0;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #eee;
+  vertical-align: middle;
+  margin-right: 8px;
+}
+
 </style>
 </head>
 
@@ -116,16 +160,35 @@ small {
 </div>
 
 <div class="card" id="chat">
+
   <h1>Niribili ❤️</h1>
 
-  <div class="profile-box">
-    <h3>❤️ আমার প্রোফাইল</h3>
+  <details class="profile-box">
+
+    <summary>
+      <img id="preview" class="profile-preview"
+        alt="প্রোফাইল ছবি">
+      ❤️ আমার প্রোফাইল
+    </summary>
+
+    <label class="file-label" for="photoInput">
+      ছবি নির্বাচন করুন
+    </label>
+
+    <input id="photoInput" type="file"
+      accept="image/*" hidden>
+
     <input id="profileName" type="text"
       maxlength="30"
       placeholder="আপনার নাম লিখুন">
-    <button id="saveName">নাম সংরক্ষণ করুন</button>
+
+    <button id="saveName">
+      প্রোফাইল সংরক্ষণ করুন
+    </button>
+
     <small id="profileStatus"></small>
-  </div>
+
+  </details>
 
   <p id="welcome"></p>
 
@@ -138,7 +201,9 @@ small {
   <button id="logout">Logout</button>
 
   <p id="chatStatus"></p>
+
   <small>মেসেজ পাঠানোর ১ ঘণ্টা পর মুছে যাবে।</small>
+
 </div>
 
 <script type="module">
@@ -194,6 +259,9 @@ let cleanupTimer = null;
 let cleaning = false;
 
 let profileNames = {};
+let profilePhotos = {};
+let selectedPhoto = "";
+let lastMessageSnapshot = null;
 
 function showError(error) {
   const messages = {
@@ -232,11 +300,85 @@ $("signin").onclick = async () => {
       $("email").value.trim(),
       $("password").value
     );
-
   } catch (e) {
     $("status").textContent = showError(e);
   }
 };
+
+// ছবি ছোট করা
+async function compressPhoto(file) {
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("একটি ছবি নির্বাচন করুন।");
+  }
+
+  if (file.size > 8 * 1024 * 1024) {
+    throw new Error("ছবিটি ৮ MB-এর ছোট হতে হবে।");
+  }
+
+  const bitmap = await createImageBitmap(file);
+
+  const canvas = document.createElement("canvas");
+
+  const scale = Math.min(
+    256 / bitmap.width,
+    256 / bitmap.height,
+    1
+  );
+
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  let quality = 0.7;
+  let result = canvas.toDataURL("image/jpeg", quality);
+
+  while (result.length > 190000 && quality > 0.2) {
+    quality -= 0.1;
+    result = canvas.toDataURL("image/jpeg", quality);
+  }
+
+  if (result.length > 190000) {
+    throw new Error("ছবিটি আরও ছোট করে নির্বাচন করুন।");
+  }
+
+  return result;
+}
+
+// ছবি নির্বাচন
+$("photoInput").onchange = async event => {
+
+  const file = event.target.files[0];
+  if (!file) return;
+
+  try {
+    $("profileStatus").textContent = "ছবি প্রস্তুত হচ্ছে...";
+
+    selectedPhoto = await compressPhoto(file);
+
+    $("preview").src = selectedPhoto;
+
+    $("profileStatus").textContent =
+      "ছবি নির্বাচন হয়েছে। এবার সংরক্ষণ করুন।";
+
+  } catch (e) {
+    $("profileStatus").textContent = e.message;
+  }
+};
+
+// নিজের ছবি দেখানো
+function updatePreview() {
+  const user = auth.currentUser;
+
+  if (user && profilePhotos[user.uid]) {
+    $("preview").src = profilePhotos[user.uid];
+  } else {
+    $("preview").removeAttribute("src");
+  }
+}
 
 // এক ঘণ্টা পার হওয়া মেসেজ মুছবে
 async function cleanOldMessages() {
@@ -264,9 +406,7 @@ async function cleanOldMessages() {
 
       const batch = writeBatch(db);
 
-      snapshot.forEach(item => {
-        batch.delete(item.ref);
-      });
+      snapshot.forEach(item => batch.delete(item.ref));
 
       await batch.commit();
 
@@ -281,68 +421,105 @@ async function cleanOldMessages() {
   }
 }
 
+// মেসেজ দেখানো
+function showMessages(snapshot, user) {
+
+  $("messages").innerHTML = "";
+
+  const docs = [...snapshot.docs].reverse();
+
+  docs.forEach(item => {
+
+    const data = item.data();
+
+    const div = document.createElement("div");
+
+    div.className = "msg" +
+      (data.senderUid === user.uid ? " mine" : "");
+
+    if (profilePhotos[data.senderUid]) {
+      const img = document.createElement("img");
+      img.className = "avatar";
+      img.src = profilePhotos[data.senderUid];
+      img.alt = "প্রোফাইল ছবি";
+      div.appendChild(img);
+    }
+
+    const name = document.createElement("b");
+
+    name.textContent =
+      profileNames[data.senderUid] ||
+      data.senderEmail ||
+      "User";
+
+    const content = document.createElement("div");
+    content.textContent = data.text || "";
+
+    div.append(name, content);
+    $("messages").appendChild(div);
+  });
+
+  $("messages").scrollTop = $("messages").scrollHeight;
+}
+
 // লগইন অবস্থা
 onAuthStateChanged(auth, async user => {
 
-  if (stopMessages) {
-    stopMessages();
-    stopMessages = null;
-  }
+  if (stopMessages) stopMessages();
+  if (stopProfiles) stopProfiles();
 
-  if (stopProfiles) {
-    stopProfiles();
-    stopProfiles = null;
-  }
+  stopMessages = null;
+  stopProfiles = null;
 
-  if (cleanupTimer) {
-    clearInterval(cleanupTimer);
-    cleanupTimer = null;
-  }
+  if (cleanupTimer) clearInterval(cleanupTimer);
+  cleanupTimer = null;
 
   profileNames = {};
+  profilePhotos = {};
+  selectedPhoto = "";
+  lastMessageSnapshot = null;
 
   if (user) {
 
     $("login").style.display = "none";
     $("chat").style.display = "block";
+
     $("welcome").textContent = "লগইন: " + user.email;
 
     $("profileName").value = "";
     $("profileStatus").textContent = "";
+    $("preview").removeAttribute("src");
 
-    // দুই অ্যাকাউন্টের প্রোফাইল নাম লাইভ দেখবে
     stopProfiles = onSnapshot(
       collection(db, "profiles"),
       snapshot => {
 
         profileNames = {};
+        profilePhotos = {};
 
         snapshot.forEach(item => {
-          profileNames[item.id] = item.data().name || "";
+          const data = item.data();
+          profileNames[item.id] = data.name || "";
+          profilePhotos[item.id] = data.photo || "";
         });
 
         $("profileName").value =
           profileNames[user.uid] || "";
 
-        // মেসেজের নাম আপডেট
-        document.querySelectorAll(".msg").forEach(() => {});
-        
+        if (!selectedPhoto) updatePreview();
+
         if (lastMessageSnapshot) {
           showMessages(lastMessageSnapshot, user);
         }
-
       },
       error => {
-        $("profileStatus").textContent =
-          "প্রোফাইল লোড হয়নি: " + error.message;
+        $("profileStatus").textContent = showError(error);
       }
     );
 
     await cleanOldMessages();
 
-    cleanupTimer = setInterval(
-      cleanOldMessages, 60000
-    );
+    cleanupTimer = setInterval(cleanOldMessages, 60000);
 
     const chatQuery = query(
       collection(db, "messages"),
@@ -367,42 +544,7 @@ onAuthStateChanged(auth, async user => {
   }
 });
 
-let lastMessageSnapshot = null;
-
-// মেসেজ দেখানো
-function showMessages(snapshot, user) {
-
-  $("messages").innerHTML = "";
-
-  const docs = [...snapshot.docs].reverse();
-
-  docs.forEach(item => {
-
-    const data = item.data();
-
-    const div = document.createElement("div");
-
-    div.className = "msg" +
-      (data.senderUid === user.uid ? " mine" : "");
-
-    const name = document.createElement("b");
-
-    name.textContent =
-      profileNames[data.senderUid] ||
-      data.senderEmail ||
-      "User";
-
-    const content = document.createElement("div");
-    content.textContent = data.text || "";
-
-    div.append(name, content);
-    $("messages").appendChild(div);
-  });
-
-  $("messages").scrollTop = $("messages").scrollHeight;
-}
-
-// নিজের প্রোফাইলের নাম সংরক্ষণ
+// নাম ও ছবি সংরক্ষণ
 $("saveName").onclick = async () => {
 
   const user = auth.currentUser;
@@ -410,14 +552,9 @@ $("saveName").onclick = async () => {
 
   if (!user) return;
 
-  if (!name) {
-    $("profileStatus").textContent = "আগে একটি নাম লিখুন।";
-    return;
-  }
-
-  if (name.length > 30) {
+  if (!name || name.length > 30) {
     $("profileStatus").textContent =
-      "নাম ৩০ অক্ষরের মধ্যে রাখুন।";
+      "১ থেকে ৩০ অক্ষরের মধ্যে নাম লিখুন।";
     return;
   }
 
@@ -426,13 +563,26 @@ $("saveName").onclick = async () => {
     $("saveName").disabled = true;
     $("profileStatus").textContent = "সংরক্ষণ হচ্ছে...";
 
+    const profileData = { name: name };
+
+    if (selectedPhoto) {
+      profileData.photo = selectedPhoto;
+    } else if (profilePhotos[user.uid]) {
+      profileData.photo = profilePhotos[user.uid];
+    }
+
     await setDoc(
       doc(db, "profiles", user.uid),
-      { name: name }
+      profileData,
+      { merge: true }
     );
 
+    selectedPhoto = "";
+
     $("profileStatus").textContent =
-      "নাম সফলভাবে সংরক্ষণ হয়েছে ❤️";
+      "নাম ও ছবি সংরক্ষণ হয়েছে ❤️";
+
+    $("profile-box")?.removeAttribute("open");
 
   } catch (e) {
     $("profileStatus").textContent = showError(e);
@@ -470,11 +620,8 @@ $("send").onclick = async () => {
   }
 };
 
-// Enter চাপলে মেসেজ যাবে
 $("message").addEventListener("keydown", e => {
-  if (e.key === "Enter") {
-    $("send").click();
-  }
+  if (e.key === "Enter") $("send").click();
 });
 
 // লগআউট
